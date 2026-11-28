@@ -29,6 +29,10 @@ func TestTuples(t *testing.T) {
 			args: args{m: nil},
 			want: nil,
 		},
+		{name: "empty",
+			args: args{m: map[int]string{}},
+			want: []generichelper.Tuple2[int, string]{},
+		},
 		{name: "1",
 			args: args{m: getm1()},
 			want: []generichelper.Tuple2[int, string]{{Item1: 1, Item2: "one"}, {Item1: 2, Item2: "two"}, {Item1: 3, Item2: "three"}},
@@ -39,7 +43,7 @@ func TestTuples(t *testing.T) {
 			got := Tuples(tt.args.m)
 			sort.Slice(got, func(i, j int) bool { return got[i].Item1 < got[j].Item1 })
 			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("Tuples() = %v, want %v", got, tt.want)
+				t.Errorf("Tuples() = %#v, want %#v", got, tt.want)
 			}
 		})
 	}
@@ -58,6 +62,13 @@ func TestNewFromTuples(t *testing.T) {
 			args: args{tt: nil},
 			want: nil,
 		},
+		{name: "duplicate key",
+			args: args{tt: []generichelper.Tuple2[int, string]{
+				{Item1: 1, Item2: "first"},
+				{Item1: 1, Item2: "last"},
+			}},
+			want: map[int]string{1: "last"},
+		},
 		{name: "1",
 			args: args{tt: []generichelper.Tuple2[int, string]{{Item1: 1, Item2: "one"}, {Item1: 2, Item2: "two"}, {Item1: 3, Item2: "three"}}},
 			want: getm1(),
@@ -70,6 +81,14 @@ func TestNewFromTuples(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestNewFromTuplesEmpty(t *testing.T) {
+	got := NewFromTuples([]generichelper.Tuple2[int, string]{})
+	if got == nil || len(got) != 0 {
+		t.Fatalf("NewFromTuples(empty) = %#v, want an empty non-nil map", got)
+	}
+	got[1] = "one"
 }
 
 func TestTuplesRoundTrip(t *testing.T) {
